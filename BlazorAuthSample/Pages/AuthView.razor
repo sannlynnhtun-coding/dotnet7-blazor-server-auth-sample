@@ -1,0 +1,13 @@
+﻿<AuthorizeView>
+    <NotAuthorized>
+        <p>Please <a href="/login">login</a></p>
+    </NotAuthorized>
+    <Authorized>
+        @ChildContent
+    </Authorized>
+</AuthorizeView>
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

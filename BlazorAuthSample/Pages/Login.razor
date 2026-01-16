@@ -1,0 +1,91 @@
+﻿@page "/login"
+@using Microsoft.AspNetCore.Components
+@using System.ComponentModel.DataAnnotations
+@inject NavigationManager Navigation
+@inject IHttpClientFactory HttpFactory
+
+<PageTitle>Login</PageTitle>
+
+<div class="login-container">
+    <h3>Sign In</h3>
+
+    <EditForm Model="model" OnValidSubmit="HandleLoginAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="form-group">
+            <label>Username</label>
+            <input type="text"
+                   class="form-control"
+                   placeholder="Username"
+                   @bind="model.Username"
+                   @bind:event="oninput" />
+        </div>
+
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password"
+                   class="form-control"
+                   placeholder="Password"
+                   @bind="model.Password" />
+        </div>
+
+        <button type="submit" class="btn btn-primary mt-3" disabled="@isProcessing">
+            @if (isProcessing)
+            {
+                <span>Signing in...</span>
+            }
+            else
+            {
+
+                <span>Login</span>
+            }
+        </button>
+    </EditForm>
+</div>
+
+@code {
+    private LoginModel model = new();
+    private bool isProcessing;
+
+    private async Task HandleLoginAsync()
+    {
+        isProcessing = true;
+        try
+        {
+            var client = HttpFactory.CreateClient("Api"); // ← your named HttpClient to API
+
+            var response = await client.PostAsJsonAsync("api/auth/login", model);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                // You can show error message here
+                return;
+            }
+
+            var tokenResult = await response.Content.ReadFromJsonAsync<TokenResponseDto>();
+            if (tokenResult?.AccessToken is null)
+                return;
+
+            // Most important part - redirect to our cookie setter endpoint
+            var safeToken = Uri.EscapeDataString(tokenResult.AccessToken);
+            Navigation.NavigateTo($"/set-token?access_token={safeToken}", forceLoad: true);
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    public class LoginModel
+    {
+        [Required] public string Username { get; set; } = "";
+        [Required] public string Password { get; set; } = "";
+    }
+
+    public class TokenResponseDto
+    {
+        public string AccessToken { get; set; } = string.Empty;
+        // public string RefreshToken { get; set; } = string.Empty;
+    }
+}

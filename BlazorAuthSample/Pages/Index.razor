@@ -1,0 +1,28 @@
+﻿@page "/"
+@using System.Security.Claims
+@attribute [Authorize]  
+@inject IHttpContextAccessor HttpContextAccessor
+
+<PageTitle>Home</PageTitle>
+
+<AuthView>
+    <h1>Welcome, @(claimsPrincipal?.Identity?.Name!)</h1>
+    <p>You are logged in!</p>
+</AuthView>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> authState { get; set; } = default!;
+
+    private ClaimsPrincipal? claimsPrincipal;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if(authState is null)
+        {
+            HttpContextAccessor.HttpContext.Response.Redirect("/login");
+            return;
+        }
+        var auth = await authState;
+        claimsPrincipal = auth.User;
+    }
+}
